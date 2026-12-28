@@ -15,4 +15,7 @@ interface PlayerController {
     fun next()
 
     fun previous()
+
+    /** Remembers whether a connected USB DAC should bypass the system mixer. */
+    fun setUsbDirect(enabled: Boolean)
 }

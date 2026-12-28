@@ -77,7 +77,11 @@ class PlayerViewModelTest {
         viewModel.onAction(PlayerAction.Seek(12_000))
         viewModel.onAction(PlayerAction.Next)
         viewModel.onAction(PlayerAction.Previous)
-        assertEquals(listOf("toggle", "seek:12000", "next", "previous"), player.commands)
+        viewModel.onAction(PlayerAction.SetUsbDirect(true))
+        assertEquals(
+            listOf("toggle", "seek:12000", "next", "previous", "usb:true"),
+            player.commands,
+        )
     }
 }
 
@@ -107,5 +111,9 @@ private class FakePlayerController : PlayerController {
 
     override fun previous() {
         commands += "previous"
+    }
+
+    override fun setUsbDirect(enabled: Boolean) {
+        commands += "usb:$enabled"
     }
 }

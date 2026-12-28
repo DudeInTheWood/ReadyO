@@ -24,6 +24,7 @@ class PlayerViewModel(private val controller: PlayerController) : ViewModel() {
                 mutableExpanded.value = true
             }
             is PlayerAction.Seek -> controller.seek(action.positionMillis)
+            is PlayerAction.SetUsbDirect -> controller.setUsbDirect(action.enabled)
             PlayerAction.TogglePlayback -> controller.toggle()
             PlayerAction.Previous -> controller.previous()
             PlayerAction.Next -> controller.next()

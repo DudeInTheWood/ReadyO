@@ -9,6 +9,7 @@ A cassette-inspired Android player for internet radio and local music. Browse li
 - Folder hierarchy with breadcrumbs, genre cards, and scroll positions preserved while browsing.
 - Daily Mix with a saved daily queue, artist spacing, local listening history, and manual refresh.
 - Embedded track metadata with filename fallback, audio quality details, and an animated cassette deck.
+- Direct USB DAC output on Android 14 and later, bypassing the system mixer where the phone supports it.
 - Persistent scan cache and last-selected main tab.
 
 ## Screenshots

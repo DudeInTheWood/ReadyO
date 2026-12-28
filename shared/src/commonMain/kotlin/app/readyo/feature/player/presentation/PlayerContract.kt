@@ -8,6 +8,8 @@ sealed interface PlayerAction {
 
     data class Seek(val positionMillis: Long) : PlayerAction
 
+    data class SetUsbDirect(val enabled: Boolean) : PlayerAction
+
     data object TogglePlayback : PlayerAction
 
     data object Previous : PlayerAction

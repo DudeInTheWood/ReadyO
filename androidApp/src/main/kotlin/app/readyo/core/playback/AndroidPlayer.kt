@@ -25,6 +25,7 @@ import kotlinx.serialization.json.Json
 
 class AndroidPlayer(context: Context) : PlayerController {
     private val appContext = context.applicationContext
+    private val usbDac = UsbDacMonitor.get(appContext)
     private var tagsUri: String? = null
     private var tagsJob: Job? = null
     private var tags = LocalAudioTags()
@@ -138,6 +139,7 @@ class AndroidPlayer(context: Context) : PlayerController {
                 canSkipNext =
                     if (item?.radio == true) playbackContext.size > 1
                     else player.hasNextMediaItem(),
+                usbOutput = usbDac.outputState(),
             )
     }
 
@@ -219,6 +221,11 @@ class AndroidPlayer(context: Context) : PlayerController {
 
     override fun seek(position: Long) {
         if (mutableState.value.item?.radio == false) controller?.seekTo(position)
+    }
+
+    override fun setUsbDirect(enabled: Boolean) {
+        usbDac.setEnabled(enabled)
+        updatePlaybackState()
     }
 
     override fun next() {

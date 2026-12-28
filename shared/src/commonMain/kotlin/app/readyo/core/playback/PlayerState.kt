@@ -20,4 +20,6 @@ data class PlayerState(
     val error: String? = null,
     val canSkipNext: Boolean = false,
     val sourceQuality: String = "",
+    /** Null when no USB DAC is connected. */
+    val usbOutput: UsbOutputState? = null,
 )

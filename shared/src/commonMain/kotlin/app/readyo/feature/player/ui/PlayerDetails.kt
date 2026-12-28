@@ -99,6 +99,7 @@ internal fun PlayerDetails(
                 color = MaterialTheme.colorScheme.primary,
             )
             if (state.sourceQuality.isNotEmpty()) MicroLabel(state.sourceQuality)
+            state.usbOutput?.let { UsbOutputRow(it, onAction) }
             if (state.item?.radio == false && state.duration > 0) PlaybackTimeline(state, onAction)
         }
         state.error?.let { message ->
