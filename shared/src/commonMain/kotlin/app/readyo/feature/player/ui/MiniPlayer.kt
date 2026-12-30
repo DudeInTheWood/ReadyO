@@ -35,6 +35,7 @@ import app.readyo.core.playback.PlaybackStatus
 import app.readyo.core.playback.PlayerState
 import app.readyo.feature.player.presentation.PlayerAction
 import app.readyo.feature.player.ui.component.CassetteShell
+import app.readyo.feature.player.ui.component.CastGlyph
 import app.readyo.feature.player.ui.component.CompactTransportButton
 import app.readyo.feature.player.ui.component.TransportSymbol
 import app.readyo.feature.player.ui.motion.DeckMotion
@@ -42,7 +43,12 @@ import app.readyo.feature.player.ui.motion.swipeToOpenPlayer
 
 /** Persistent listening strip. Playback actions stay separate from tap/swipe expansion. */
 @Composable
-fun MiniPlayer(state: PlayerState, motion: DeckMotion, onAction: (PlayerAction) -> Unit) {
+fun MiniPlayer(
+    state: PlayerState,
+    motion: DeckMotion,
+    castingTo: String?,
+    onAction: (PlayerAction) -> Unit,
+) {
     val item = state.item ?: return
     val expand = { onAction(PlayerAction.Expand) }
     val isPlaying = state.status == PlaybackStatus.Playing
@@ -100,7 +106,7 @@ fun MiniPlayer(state: PlayerState, motion: DeckMotion, onAction: (PlayerAction) 
                         Column(
                             Modifier.weight(1f).semantics {
                                 contentDescription =
-                                    "${item.title}. Swipe up or tap to open Now Playing."
+                                    "${item.title}${castingTo?.let { ", casting to $it" }.orEmpty()}. Swipe up or tap to open Now Playing."
                             },
                             verticalArrangement = Arrangement.spacedBy(3.dp),
                         ) {
@@ -108,21 +114,31 @@ fun MiniPlayer(state: PlayerState, motion: DeckMotion, onAction: (PlayerAction) 
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp),
                             ) {
-                                Box(
-                                    Modifier.size(5.dp)
-                                        .background(
-                                            if (isPlaying) MaterialTheme.colorScheme.secondary
-                                            else MaterialTheme.colorScheme.outline,
-                                            CircleShape,
-                                        )
-                                )
+                                if (castingTo != null) {
+                                    CastGlyph(
+                                        MaterialTheme.colorScheme.primary,
+                                        connected = true,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                } else {
+                                    Box(
+                                        Modifier.size(5.dp)
+                                            .background(
+                                                if (isPlaying) MaterialTheme.colorScheme.secondary
+                                                else MaterialTheme.colorScheme.outline,
+                                                CircleShape,
+                                            )
+                                    )
+                                }
                                 Text(
-                                    text = miniSourceLabel(state),
+                                    text = castingTo?.uppercase() ?: miniSourceLabel(state),
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 10.sp,
                                     lineHeight = 14.sp,
                                     letterSpacing = 0.7.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color =
+                                        if (castingTo != null) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )

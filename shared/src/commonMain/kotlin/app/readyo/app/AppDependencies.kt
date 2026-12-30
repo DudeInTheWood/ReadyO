@@ -1,6 +1,7 @@
 package app.readyo.app
 
 import app.readyo.core.model.AudioItem
+import app.readyo.core.playback.AudioOutputController
 import app.readyo.core.playback.PlayerController
 import app.readyo.feature.music.domain.MusicLibraryRepository
 import app.readyo.feature.radio.domain.RadioRepository
@@ -15,4 +16,5 @@ data class AppDependencies(
     val recentStations: Flow<List<AudioItem>> = flowOf(emptyList()),
     val dailyMix: app.readyo.feature.music.domain.DailyMixRepository? = null,
     val tabStore: AppTabStore? = null,
+    val outputs: AudioOutputController? = null,
 )

@@ -9,6 +9,7 @@ A cassette-inspired Android player for internet radio and local music. Browse li
 - Folder hierarchy with breadcrumbs, genre cards, and scroll positions preserved while browsing.
 - Daily Mix with a saved daily queue, artist spacing, local listening history, and manual refresh.
 - Embedded track metadata with filename fallback, audio quality details, and an animated cassette deck.
+- Chromecast for radio and local music: the cast button in Now Playing lists TVs and speakers on the same Wi-Fi.
 - Persistent scan cache and last-selected main tab.
 
 ## Screenshots
@@ -35,7 +36,7 @@ Open the project in Android Studio with JDK 21 and the Android SDK installed. Se
 From PowerShell, build and test with:
 
 ~~~powershell
-.\gradlew.bat :androidApp:assembleDebug :shared:testAndroidHostTest
+.\gradlew.bat :androidApp:assembleDebug :androidApp:testDebugUnitTest :shared:testAndroidHostTest
 ~~~
 
 The interface is built with Kotlin and Compose Multiplatform. Android playback uses Media3. The iOS entry point shares the interface and still needs a native playback adapter. See [Architecture](ARCHITECTURE.md) for the feature layout and data flow.

@@ -21,6 +21,7 @@ internal class ListeningTracker(context: Context, private val player: Player) : 
     private var completed = false
     private var duration = 0L
     private var automaticTransition = false
+    private var awaitingCastItem = false
 
     override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
         automaticTransition =
@@ -66,8 +67,20 @@ internal class ListeningTracker(context: Context, private val player: Player) : 
         update()
         val item = player.currentMediaItem
         val nextId =
-            item?.takeUnless { it.mediaMetadata.extras?.getBoolean("radio") == true }?.mediaId
-        if (nextId != id || events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
+            item
+                ?.takeUnless { it.mediaMetadata.extras?.getBoolean("radio") == true }
+                ?.mediaId
+                ?.takeIf { it.isNotEmpty() }
+        // A Cast device briefly reports no item while it loads the queue.
+        if (item?.mediaId.isNullOrEmpty() && player.isCasting) {
+            awaitingCastItem = true
+            return
+        }
+        // Moving a song between the phone and a Cast device continues the same listen.
+        val moved =
+            nextId == id && (awaitingCastItem || events.contains(Player.EVENT_DEVICE_INFO_CHANGED))
+        awaitingCastItem = false
+        if (!moved && (nextId != id || events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION))) {
             flush()
             if (
                 id != null &&
