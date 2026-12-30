@@ -34,14 +34,21 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.readyo.core.playback.AudioOutputState
 import app.readyo.core.playback.PlayerState
 import app.readyo.feature.player.presentation.PlayerAction
 import app.readyo.feature.player.ui.component.CassetteArtwork
+import app.readyo.feature.player.ui.component.CastButton
 import app.readyo.feature.player.ui.motion.DeckMotion
 import kotlinx.coroutines.delay
 
 @Composable
-fun NowPlayingScreen(state: PlayerState, motion: DeckMotion, onAction: (PlayerAction) -> Unit) {
+fun NowPlayingScreen(
+    state: PlayerState,
+    outputs: AudioOutputState,
+    motion: DeckMotion,
+    onAction: (PlayerAction) -> Unit,
+) {
     val turn = remember { Animatable(0f) }
     var previewStarted by rememberSaveable { mutableStateOf(false) }
     var manualSideB by rememberSaveable { mutableStateOf<Boolean?>(null) }
@@ -61,7 +68,7 @@ fun NowPlayingScreen(state: PlayerState, motion: DeckMotion, onAction: (PlayerAc
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
         val useTwoColumns = maxWidth >= 700.dp && maxHeight >= 420.dp
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            PlayerHeader { onAction(PlayerAction.Collapse) }
+            PlayerHeader(outputs, onAction)
             if (useTwoColumns) {
                 Row(
                     Modifier.widthIn(max = 1120.dp)
@@ -75,6 +82,7 @@ fun NowPlayingScreen(state: PlayerState, motion: DeckMotion, onAction: (PlayerAc
                     PlayerDetails(
                         state,
                         motion,
+                        outputs.connected?.name,
                         onAction,
                         Modifier.weight(1f).verticalScroll(rememberScrollState()),
                     )
@@ -100,6 +108,7 @@ fun NowPlayingScreen(state: PlayerState, motion: DeckMotion, onAction: (PlayerAc
                             PlayerDetails(
                                 state,
                                 motion,
+                                outputs.connected?.name,
                                 onAction,
                                 Modifier.fillMaxWidth(),
                                 showMeters = false,
@@ -113,7 +122,7 @@ fun NowPlayingScreen(state: PlayerState, motion: DeckMotion, onAction: (PlayerAc
 }
 
 @Composable
-private fun PlayerHeader(onClose: () -> Unit) {
+private fun PlayerHeader(outputs: AudioOutputState, onAction: (PlayerAction) -> Unit) {
     Column(Modifier.widthIn(max = 1120.dp).fillMaxWidth()) {
         Box(Modifier.fillMaxWidth().height(18.dp), contentAlignment = Alignment.Center) {
             Box(
@@ -126,7 +135,7 @@ private fun PlayerHeader(onClose: () -> Unit) {
             Modifier.fillMaxWidth().padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(onClick = onClose) { Text("⌄  Close") }
+            TextButton(onClick = { onAction(PlayerAction.Collapse) }) { Text("⌄  Close") }
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                 Text(
                     "ReadyO",
@@ -136,6 +145,9 @@ private fun PlayerHeader(onClose: () -> Unit) {
                     fontSize = 25.sp,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
+            }
+            if (outputs.isSupported) {
+                CastButton(outputs.connected?.name) { onAction(PlayerAction.OpenOutputs) }
             }
         }
     }

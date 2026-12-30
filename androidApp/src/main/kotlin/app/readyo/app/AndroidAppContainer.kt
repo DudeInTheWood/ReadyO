@@ -3,6 +3,7 @@ package app.readyo.app
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import app.readyo.core.playback.AndroidPlayer
+import app.readyo.core.playback.cast.CastOutputs
 import app.readyo.feature.music.data.AndroidDailyMixRepository
 import app.readyo.feature.music.data.AndroidMusicLibraryRepository
 import app.readyo.feature.radio.data.RadioBrowserRepository
@@ -10,7 +11,8 @@ import app.readyo.feature.radio.data.RecentStationStore
 
 /** Activity-retained platform resources; the service remains the owner of actual audio playback. */
 class AndroidAppContainer(application: Application) : AndroidViewModel(application) {
-    private val player = AndroidPlayer(application)
+    private val outputs = CastOutputs(application)
+    private val player = AndroidPlayer(application, outputs)
     private val radioRepository = RadioBrowserRepository()
     private val musicRepository = AndroidMusicLibraryRepository(application)
     private val dailyMix = AndroidDailyMixRepository(application, musicRepository)
@@ -22,6 +24,7 @@ class AndroidAppContainer(application: Application) : AndroidViewModel(applicati
             RecentStationStore(application).stations,
             dailyMix,
             AndroidAppTabStore(application),
+            outputs,
         )
 
     private var importResultHandler: ((List<String>) -> Unit)? = null
@@ -58,6 +61,7 @@ class AndroidAppContainer(application: Application) : AndroidViewModel(applicati
     override fun onCleared() {
         dailyMix.close()
         player.close()
+        outputs.close()
         radioRepository.close()
         importResultHandler = null
         folderResultHandler = null

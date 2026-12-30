@@ -35,6 +35,7 @@ import app.readyo.feature.music.presentation.MusicLibraryViewModel
 import app.readyo.feature.music.ui.MusicLibraryScreen
 import app.readyo.feature.player.presentation.PlayerAction
 import app.readyo.feature.player.presentation.PlayerViewModel
+import app.readyo.feature.player.ui.AudioOutputSheet
 import app.readyo.feature.player.ui.MiniPlayer
 import app.readyo.feature.player.ui.NowPlayingScreen
 import app.readyo.feature.player.ui.motion.PlayerDragSurface
@@ -60,7 +61,7 @@ fun ReadyOApp(
     val dailyMixViewModel = viewModel {
         app.readyo.feature.music.presentation.DailyMixViewModel(dependencies.dailyMix)
     }
-    val playerViewModel = viewModel { PlayerViewModel(dependencies.player) }
+    val playerViewModel = viewModel { PlayerViewModel(dependencies.player, dependencies.outputs) }
 
     val destination by appViewModel.destination.collectAsStateWithLifecycle()
     val radioState by radioViewModel.uiState.collectAsStateWithLifecycle()
@@ -116,7 +117,12 @@ fun ReadyOApp(
                             enter = expandVertically() + fadeIn(),
                             exit = shrinkVertically() + fadeOut(),
                         ) {
-                            MiniPlayer(playback, motion, playerViewModel::onAction)
+                            MiniPlayer(
+                                playback,
+                                motion,
+                                playerState.outputs.connected?.name,
+                                playerViewModel::onAction,
+                            )
                         }
                         ReadyOBottomNavigation(
                             radio = destination != AppDestination.MusicLibrary,
@@ -211,9 +217,17 @@ fun ReadyOApp(
             ) {
                 PlayerDragSurface(onDismiss = { playerViewModel.onAction(PlayerAction.Collapse) }) {
                     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                        NowPlayingScreen(playback, motion, playerViewModel::onAction)
+                        NowPlayingScreen(
+                            playback,
+                            playerState.outputs,
+                            motion,
+                            playerViewModel::onAction,
+                        )
                     }
                 }
+            }
+            if (playerState.isChoosingOutput) {
+                AudioOutputSheet(playerState.outputs, playerViewModel::onAction)
             }
         }
     }

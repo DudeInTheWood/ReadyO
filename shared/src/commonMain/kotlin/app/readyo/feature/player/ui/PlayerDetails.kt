@@ -8,19 +8,12 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,7 +21,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -41,12 +33,14 @@ import app.readyo.core.playback.PlayerState
 import app.readyo.feature.player.presentation.PlayerAction
 import app.readyo.feature.player.ui.component.AnalogVUMeter
 import app.readyo.feature.player.ui.component.DeckPanel
+import app.readyo.feature.player.ui.component.DeckSlider
 import app.readyo.feature.player.ui.motion.DeckMotion
 
 @Composable
 internal fun PlayerDetails(
     state: PlayerState,
     motion: DeckMotion,
+    castingTo: String?,
     onAction: (PlayerAction) -> Unit,
     modifier: Modifier = Modifier,
     showMeters: Boolean = true,
@@ -85,7 +79,7 @@ internal fun PlayerDetails(
                 )
             }
             Text(
-                playbackLabel(state),
+                playbackLabel(state, castingTo),
                 modifier =
                     Modifier.background(
                             MaterialTheme.colorScheme.surfaceVariant,
@@ -96,6 +90,8 @@ internal fun PlayerDetails(
                 fontSize = 10.sp,
                 lineHeight = 15.sp,
                 letterSpacing = 1.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.primary,
             )
             if (state.sourceQuality.isNotEmpty()) MicroLabel(state.sourceQuality)
@@ -123,48 +119,32 @@ internal fun PlayerDetails(
     }
 }
 
-private fun playbackLabel(state: PlayerState): String =
+internal fun playbackLabel(state: PlayerState, castingTo: String?): String =
     when (state.status) {
         PlaybackStatus.Playing ->
-            if (state.item?.radio == true) "● ON AIR / LIVE RADIO" else "● PLAYING / LOCAL AUDIO"
+            if (castingTo != null) "● CASTING / ${castingTo.uppercase()}"
+            else if (state.item?.radio == true) "● ON AIR / LIVE RADIO"
+            else "● PLAYING / LOCAL AUDIO"
         PlaybackStatus.Connecting,
         PlaybackStatus.Buffering -> "CONNECTING / PLEASE WAIT"
-        PlaybackStatus.Paused -> "PAUSED"
+        PlaybackStatus.Paused ->
+            if (castingTo != null) "PAUSED / ${castingTo.uppercase()}" else "PAUSED"
         PlaybackStatus.Error -> "SOURCE UNAVAILABLE"
         PlaybackStatus.Ended -> "PLAYBACK COMPLETE"
         PlaybackStatus.Idle -> "READY"
     }
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
 private fun PlaybackTimeline(state: PlayerState, onAction: (PlayerAction) -> Unit) {
     var seekPosition by remember(state.item?.id) { mutableStateOf<Float?>(null) }
     val position = seekPosition ?: state.position.toFloat().coerceIn(0f, state.duration.toFloat())
-    val colors = MaterialTheme.colorScheme
-    Slider(
+    DeckSlider(
         value = position,
+        max = state.duration.toFloat(),
         onValueChange = { seekPosition = it },
         onValueChangeFinished = {
             seekPosition?.let { onAction(PlayerAction.Seek(it.toLong())) }
             seekPosition = null
-        },
-        valueRange = 0f..state.duration.toFloat(),
-        thumb = {
-            Box(Modifier.size(12.dp).background(colors.primary, CircleShape))
-        },
-        track = {
-            Box(
-                Modifier.fillMaxWidth()
-                    .height(3.dp)
-                    .clip(CircleShape)
-                    .background(colors.outlineVariant)
-            ) {
-                Box(
-                    Modifier.fillMaxWidth((position / state.duration).coerceIn(0f, 1f))
-                        .fillMaxHeight()
-                        .background(colors.primary)
-                )
-            }
         },
     )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

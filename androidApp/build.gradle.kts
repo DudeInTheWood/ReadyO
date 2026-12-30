@@ -36,7 +36,16 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     implementation("androidx.activity:activity-compose:1.12.2")
     implementation("androidx.activity:activity-ktx:1.12.2")
-    implementation("androidx.media3:media3-exoplayer:1.9.0")
-    implementation("androidx.media3:media3-exoplayer-hls:1.9.0")
-    implementation("androidx.media3:media3-session:1.9.0")
+    implementation("androidx.media3:media3-exoplayer:1.9.5")
+    implementation("androidx.media3:media3-exoplayer-hls:1.9.5")
+    implementation("androidx.media3:media3-session:1.9.5")
+    implementation("androidx.media3:media3-cast:1.9.5")
+    implementation("androidx.mediarouter:mediarouter:1.8.1")
+    implementation("com.google.android.gms:play-services-cast-framework:22.1.0")
+    constraints {
+        implementation("androidx.fragment:fragment:1.8.9") {
+            because("Cast brings a version that predates Activity Result support")
+        }
+    }
+    testImplementation(kotlin("test-junit"))
 }

@@ -83,7 +83,7 @@ Transport keys keep their interaction animation local to `TransportKey`. A press
 ## Checks
 
 ```powershell
-.\gradlew.bat :androidApp:assembleDebug :shared:testAndroidHostTest
+.\gradlew.bat :androidApp:assembleDebug :androidApp:testDebugUnitTest :shared:testAndroidHostTest
 .\tools\format-kotlin.ps1 -Check
 ```
 
@@ -100,3 +100,15 @@ Music genres and folder hierarchy are derived in MusicLibraryViewModel. MusicLib
 DailyMixViewModel exposes DailyMixRepository state and refresh actions. AndroidDailyMixRepository combines the cached library with device-local listening statistics and a persisted daily selection. ListeningTracker belongs to PlaybackService so listening continues to be counted while the Activity is closed. It uses elapsed audible time rather than seek position. Refreshing a mix only changes future selection, and PlayerViewModel starts the saved queue when Play mix is pressed.
 
 AppViewModel reads and writes AppTabStore through platform dependency injection. RecentStationStore records stations once audio actually starts and publishes preference changes to RadioViewModel.
+
+## Casting
+
+`AudioOutputController` is the shared contract for choosing where audio plays; `PlayerViewModel` owns the open device list. Platforms without an implementation, and Android devices without Google Play services, report it unsupported and the cast button stays hidden.
+
+- `CastOutputs` discovers and connects devices through MediaRouter and the Cast SDK. It scans actively only while the list is open.
+- `PlaybackService` wraps ExoPlayer in Media3's `CastPlayer`, which moves playback when a Cast session starts or ends. The session, notification and `ListeningTracker` observe that combined player.
+- `CastQueue` keeps the full queue on the phone and sends the device a growing window, because Cast messages are limited to 64 KB.
+- `LocalMediaServer` serves only the queued files, at random paths, with byte ranges for seeking. It closes when the Cast queue is cleared. `CastLocks` keeps the phone and Wi-Fi awake while a file is being cast. Radio streams are loaded by the device directly.
+- A Cast device reports an empty playlist while loading and after its queue ends. The service publishes a session extra so the app can tell this from Stop.
+
+Keep Media3 at 1.9.2 or later: earlier 1.9 releases break the return from Cast to the phone.

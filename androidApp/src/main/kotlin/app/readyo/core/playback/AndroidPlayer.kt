@@ -11,6 +11,8 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import app.readyo.core.model.AudioItem
+import app.readyo.core.playback.cast.CastOutputs
+import app.readyo.core.playback.cast.CastPlaybackEnd
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -23,7 +25,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
-class AndroidPlayer(context: Context) : PlayerController {
+internal class AndroidPlayer(context: Context, private val cast: CastOutputs) : PlayerController {
     private val appContext = context.applicationContext
     private var tagsUri: String? = null
     private var tagsJob: Job? = null
@@ -87,6 +89,16 @@ class AndroidPlayer(context: Context) : PlayerController {
 
     private fun updatePlaybackState() {
         val player = controller ?: return
+        val casting = player.isCasting
+        // Cast reports no item while it loads a queue and after the last one ends.
+        if (
+            casting &&
+                player.sessionExtras.getBoolean(PlaybackService.CAST_QUEUE_KEY) &&
+                player.currentMediaItem?.mediaId.isNullOrEmpty()
+        ) {
+            mutableState.value = mutableState.value.withCastStatus()
+            return
+        }
         if (player.mediaItemCount == 0 && pendingSelection == null) {
             loadTags(null)
             mutableState.value = PlayerState()
@@ -117,7 +129,7 @@ class AndroidPlayer(context: Context) : PlayerController {
                     .orEmpty()
         }
         loadTags(item?.takeUnless { it.radio }?.uri?.takeIf { it.isNotBlank() })
-        mutableState.value =
+        val updated =
             PlayerState(
                 if (item != null && !item.radio)
                     item.copy(
@@ -139,7 +151,23 @@ class AndroidPlayer(context: Context) : PlayerController {
                     if (item?.radio == true) playbackContext.size > 1
                     else player.hasNextMediaItem(),
             )
+        mutableState.value =
+            if (casting && player.playbackState == Player.STATE_IDLE && player.playWhenReady)
+                updated.withCastStatus()
+            else updated
     }
+
+    private fun PlayerState.withCastStatus() =
+        when (cast.playbackEnd) {
+            CastPlaybackEnd.Finished -> copy(status = PlaybackStatus.Ended, error = null)
+            CastPlaybackEnd.Failed ->
+                copy(
+                    status = PlaybackStatus.Error,
+                    error =
+                        "This couldn't play on ${cast.state.value.connected?.name ?: "that device"}. Try again, or play it on this phone.",
+                )
+            null -> copy(status = PlaybackStatus.Connecting, error = null)
+        }
 
     private fun loadTags(uri: String?) {
         if (uri == tagsUri) return
@@ -170,7 +198,9 @@ class AndroidPlayer(context: Context) : PlayerController {
             )
         val action = {
             controller?.run {
-                pause()
+                // Cast starts a queue in the play state it is loaded with.
+                if (isCasting) play() else pause()
+                cast.onLoadRequested()
                 val playlist = if (selected.radio) listOf(selected) else items
                 setMediaItems(
                     playlist.map { item ->
@@ -205,6 +235,11 @@ class AndroidPlayer(context: Context) : PlayerController {
     }
 
     override fun toggle() {
+        // A Cast device drops its queue once playback ends or fails, so load it again.
+        if (cast.playbackEnd != null && controller?.isCasting == true) {
+            val index = playbackContext.indexOfFirst { it.id == mutableState.value.item?.id }
+            if (index >= 0) return select(playbackContext, index)
+        }
         controller?.run {
             if (playerError != null || playbackState == Player.STATE_IDLE) {
                 prepare()

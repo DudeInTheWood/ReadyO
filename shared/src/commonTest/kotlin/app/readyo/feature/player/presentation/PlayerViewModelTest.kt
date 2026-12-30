@@ -79,6 +79,76 @@ class PlayerViewModelTest {
         viewModel.onAction(PlayerAction.Previous)
         assertEquals(listOf("toggle", "seek:12000", "next", "previous"), player.commands)
     }
+
+    @Test
+    fun deviceListStaysOpenUntilTheChosenDeviceConnects() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val outputs = FakeOutputs()
+        val viewModel = outputsViewModel(outputs)
+        viewModel.onAction(PlayerAction.OpenOutputs)
+        runCurrent()
+        assertTrue(viewModel.uiState.value.isChoosingOutput)
+        assertTrue(outputs.scanning)
+
+        viewModel.onAction(PlayerAction.SelectOutput(tv.id))
+        outputs.state.value = outputs.state.value.copy(error = "Couldn't connect")
+        runCurrent()
+        assertTrue(viewModel.uiState.value.isChoosingOutput)
+
+        outputs.state.value = outputs.state.value.copy(error = null, connected = tv)
+        runCurrent()
+        assertFalse(viewModel.uiState.value.isChoosingOutput)
+        assertFalse(outputs.scanning)
+        assertEquals(tv, viewModel.uiState.value.outputs.connected)
+    }
+
+    @Test
+    fun choosingThisPhoneDisconnectsAndTheCurrentDeviceIsNotReselected() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val outputs = FakeOutputs().apply { state.value = state.value.copy(connected = tv) }
+        val viewModel = outputsViewModel(outputs)
+        viewModel.onAction(PlayerAction.OpenOutputs)
+        viewModel.onAction(PlayerAction.SelectOutput(tv.id))
+        runCurrent()
+        assertFalse(viewModel.uiState.value.isChoosingOutput)
+        assertEquals(emptyList(), outputs.selections)
+        viewModel.onAction(PlayerAction.OpenOutputs)
+        viewModel.onAction(PlayerAction.SelectOutput(null))
+        runCurrent()
+        assertFalse(viewModel.uiState.value.isChoosingOutput)
+        assertEquals(listOf<String?>(null), outputs.selections)
+    }
+
+    @Test
+    fun deviceListNeedsCastSupport() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val viewModel = PlayerViewModel(FakePlayerController()).also { store.put("player", it) }
+        viewModel.onAction(PlayerAction.OpenOutputs)
+        runCurrent()
+        assertFalse(viewModel.uiState.value.isChoosingOutput)
+    }
+
+    private fun outputsViewModel(outputs: FakeOutputs) =
+        PlayerViewModel(FakePlayerController(), outputs).also { store.put("player", it) }
+}
+
+private val tv = AudioOutputDevice("tv", "Living Room TV", AudioOutputKind.Tv)
+
+private class FakeOutputs : AudioOutputController {
+    override val state =
+        MutableStateFlow(AudioOutputState(isSupported = true, devices = listOf(tv)))
+    var scanning = false
+    val selections = mutableListOf<String?>()
+
+    override fun setDiscovering(active: Boolean) {
+        scanning = active
+    }
+
+    override fun select(deviceId: String?) {
+        selections += deviceId
+    }
+
+    override fun setVolume(volume: Float) = Unit
 }
 
 private val testStation = AudioItem("station", "Station", "", "https://example.com/live", true)
